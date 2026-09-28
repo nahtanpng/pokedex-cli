@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deflateSync } from 'node:zlib';
 import type { Sprites } from '../src/api/types.js';
-import { spriteUrl } from '../src/domain/sprite.js';
+import { iconUrl, spriteUrl } from '../src/domain/sprite.js';
 import type { GameContext } from '../src/domain/game.js';
 import { decodePng } from '../src/render/png.js';
-import { crop, toHalfBlocks } from '../src/render/sprite.js';
+import { crop, renderIcon, toHalfBlocks } from '../src/render/sprite.js';
+import { visibleWidth } from '../src/render/output.js';
 
 function chunk(type: string, data: Buffer): Buffer {
   const length = Buffer.alloc(4);
@@ -128,4 +129,60 @@ test('falls back to the default sprite when the game ships none', () => {
   } as unknown as Sprites;
 
   assert.equal(spriteUrl(sprites, game(8, 'sword-shield'), false), 'modern.png');
+});
+
+function opaque(width: number, height: number): Buffer {
+  const line = Buffer.alloc(width * 4, 255);
+  return png(width, height, 8, 6, Array.from({ length: height }, () => line));
+}
+
+test('icons shrink into a 12x12 box keeping the aspect ratio', () => {
+  const square = renderIcon(opaque(24, 24));
+  assert.equal(square.length, 6);
+  assert.ok(square.every((line) => visibleWidth(line) === 12));
+
+  const wide = renderIcon(opaque(24, 12));
+  assert.equal(wide.length, 3);
+  assert.ok(wide.every((line) => visibleWidth(line) === 12));
+});
+
+test('small icons are padded to the box width', () => {
+  const small = renderIcon(opaque(6, 6));
+  assert.equal(small.length, 3);
+  assert.ok(small.every((line) => visibleWidth(line) === 12));
+});
+
+function iconGame(generationId: number): GameContext {
+  return { version: null, versionGroup: null, generationId, versionNames: [] };
+}
+
+const withIcons: Sprites = {
+  front_default: 'default.png',
+  versions: {
+    'generation-iii': { icons: { front_default: 'gen3.png' } },
+    'generation-vii': { icons: { front_default: 'gen7.png' } },
+    'generation-viii': { icons: { front_default: 'gen8.png' } },
+  },
+} as unknown as Sprites;
+
+test('party icons come from the closest generation that has them', () => {
+  assert.equal(iconUrl(withIcons, iconGame(1)), 'gen3.png');
+  assert.equal(iconUrl(withIcons, iconGame(5)), 'gen3.png');
+  assert.equal(iconUrl(withIcons, iconGame(7)), 'gen7.png');
+  assert.equal(iconUrl(withIcons, iconGame(9)), 'gen8.png');
+  assert.equal(iconUrl({ front_default: 'default.png' }, iconGame(4)), null);
+});
+
+test('icons keep the original colors even when shrunk more than 2x', () => {
+  // Alternating black and white columns: averaging would turn them gray.
+  const line = Buffer.concat(Array.from({ length: 30 }, (_, x) => Buffer.from(x % 2 === 0 ? [0, 0, 0, 255] : [255, 255, 255, 255])));
+  const previous = process.env.COLORTERM;
+  process.env.COLORTERM = 'truecolor';
+  const icon = renderIcon(png(30, 2, 8, 6, [line, line])).join('');
+  if (previous === undefined) delete process.env.COLORTERM;
+  else process.env.COLORTERM = previous;
+  const colors = [...icon.matchAll(/38;2;(\d+);(\d+);(\d+)m/g)].map((match) => match[1]);
+
+  assert.ok(colors.length > 0);
+  assert.ok(colors.every((value) => value === '0' || value === '255'));
 });

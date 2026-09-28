@@ -28,6 +28,45 @@ export interface Pokemon {
   species: NamedResource;
   location_area_encounters: string;
   sprites: Sprites;
+  moves?: PokemonMove[];
+}
+
+export interface PokemonMoveVersion {
+  level_learned_at: number;
+  move_learn_method: NamedResource;
+  version_group: NamedResource;
+}
+
+export interface PokemonMove {
+  move: NamedResource;
+  version_group_details: PokemonMoveVersion[];
+}
+
+export interface PastMoveValues {
+  type: NamedResource | null;
+  power: number | null;
+  accuracy: number | null;
+  pp: number | null;
+  version_group: NamedResource;
+}
+
+export interface Move {
+  id: number;
+  name: string;
+  names: LocalizedName[];
+  type: NamedResource;
+  power: number | null;
+  accuracy: number | null;
+  pp: number | null;
+  damage_class: NamedResource | null;
+  machines: { machine: { url: string }; version_group: NamedResource }[];
+  past_values: PastMoveValues[];
+}
+
+export interface Machine {
+  id: number;
+  item: NamedResource;
+  version_group: NamedResource;
 }
 
 export interface DamageRelations {
@@ -152,11 +191,25 @@ export interface LocationAreaEncounter {
   version_details: VersionEncounterDetail[];
 }
 
+export interface PokemonEncounter {
+  pokemon: NamedResource;
+  version_details: VersionEncounterDetail[];
+}
+
 export interface LocationArea {
   id: number;
   name: string;
   names: LocalizedName[];
   location: NamedResource;
+  pokemon_encounters?: PokemonEncounter[];
+}
+
+export interface Location {
+  id: number;
+  name: string;
+  names: LocalizedName[];
+  region: NamedResource | null;
+  areas: NamedResource[];
 }
 
 export interface ResourceList {

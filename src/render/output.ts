@@ -1,6 +1,8 @@
 import type { EncounterEntry } from '../domain/encounters.js';
 import type { Matchup } from '../domain/effectiveness.js';
 import type { EvolutionNode } from '../domain/evolution.js';
+import type { MethodSummary } from '../domain/encounters.js';
+import type { MoveEntry, MoveGroups } from '../domain/moves.js';
 import { pokemonName, titleCase } from '../util.js';
 import { type Palette } from './colors.js';
 
@@ -31,6 +33,7 @@ export interface PokedexView {
   spriteUrl: string | null;
   locations: EncounterEntry[];
   totalLocations: number;
+  moves?: MoveGroups | null;
   notes: string[];
   warnings: string[];
 }
@@ -43,14 +46,16 @@ function formatMultiplier(multiplier: number): string {
   return `x${Number.isInteger(multiplier) ? multiplier : multiplier.toString()}`;
 }
 
-function renderWeaknesses(view: PokedexView, c: Palette): string[] {
-  if (view.weaknesses.length === 0) return [c.dim('  Every type deals normal damage.')];
+/** `highIsGood` flips the colors for charts read from the attacker's side. */
+export function renderMatchups(matchups: Matchup[], c: Palette, empty: string, highIsGood = false): string[] {
+  if (matchups.length === 0) return [c.dim(`  ${empty}`)];
 
-  const width = Math.max(...view.weaknesses.map((entry) => formatMultiplier(entry.multiplier).length));
+  const width = Math.max(...matchups.map((entry) => formatMultiplier(entry.multiplier).length));
 
-  return view.weaknesses.map((entry) => {
+  return matchups.map((entry) => {
     const label = formatMultiplier(entry.multiplier).padEnd(width);
-    const paint = entry.multiplier > 1 ? c.danger : entry.multiplier === 0 ? c.dim : c.good;
+    const paint =
+      entry.multiplier === 0 ? c.dim : entry.multiplier > 1 === highIsGood ? c.good : c.danger;
     const types = entry.types.map((type) => c.type(type)).join(' ');
     return `  ${paint(label)}  ${types}`;
   });
@@ -74,26 +79,32 @@ function renderTree(node: EvolutionNode, prefix: string, isLast: boolean, view: 
   return lines;
 }
 
+export function formatMethods(methods: MethodSummary[], c: Palette): string {
+  return methods
+    .map((method) => {
+      const levels = method.minLevel === method.maxLevel ? `Lv ${method.minLevel}` : `Lv ${method.minLevel}-${method.maxLevel}`;
+      const chance = method.chance > 0 ? ` ${method.chance}%` : '';
+      // Many merged condition values usually mean "any condition", so they add noise only.
+      const conditions =
+        method.conditions.length > 0 && method.conditions.length <= 3
+          ? ` [${method.conditions.map((value) => value.replace(/-/g, ' ')).join(', ')}]`
+          : '';
+      return `${method.method.replace(/-/g, ' ')} ${levels}${chance}${conditions}`;
+    })
+    .join(c.dim(' · '));
+}
+
+export function formatVersions(versions: string[], c: Palette): string {
+  return versions.length > 0 ? c.dim(`  ${versions.map(titleCase).join('/')}`) : '';
+}
+
 function renderLocations(view: PokedexView, c: Palette): string[] {
   if (view.locations.length === 0) return [];
 
   return view.locations.map((entry) => {
     const areas = entry.areas.length > 0 ? c.dim(` (${entry.areas.join('; ')})`) : '';
-    const methods = entry.methods
-      .map((method) => {
-        const levels = method.minLevel === method.maxLevel ? `Lv ${method.minLevel}` : `Lv ${method.minLevel}-${method.maxLevel}`;
-        const chance = method.chance > 0 ? ` ${method.chance}%` : '';
-        // Many merged condition values usually mean "any condition", so they add noise only.
-        const conditions =
-          method.conditions.length > 0 && method.conditions.length <= 3
-            ? ` [${method.conditions.map((value) => value.replace(/-/g, ' ')).join(', ')}]`
-            : '';
-        return `${method.method.replace(/-/g, ' ')} ${levels}${chance}${conditions}`;
-      })
-      .join(c.dim(' · '));
-    const versions = view.game.version === null && entry.versions.length > 0
-      ? c.dim(`  ${entry.versions.map(titleCase).join('/')}`)
-      : '';
+    const methods = formatMethods(entry.methods, c);
+    const versions = view.game.version === null ? formatVersions(entry.versions, c) : '';
 
     return `  ${entry.location}${areas}  ${c.dim('—')} ${methods}${versions}`;
   });
@@ -111,7 +122,7 @@ function renderInfo(view: PokedexView, c: Palette): string[] {
 
   lines.push('');
   lines.push(c.heading('Weaknesses & resistances'));
-  lines.push(...renderWeaknesses(view, c));
+  lines.push(...renderMatchups(view.weaknesses, c, 'Every type deals normal damage.'));
 
   lines.push('');
   lines.push(c.heading('Evolution'));
@@ -136,6 +147,51 @@ function renderInfo(view: PokedexView, c: Palette): string[] {
   }
 
   for (const note of view.notes) lines.push(c.dim(`  ${note}`));
+
+  if (view.moves !== undefined) {
+    lines.push('');
+    lines.push(...renderMoves(view.moves, c));
+  }
+
+  return lines;
+}
+
+function renderMoveTable(moves: MoveEntry[], c: Palette, label?: (move: MoveEntry) => string): string[] {
+  const labelWidth = label ? Math.max(...moves.map((move) => label(move).length)) : 0;
+  const nameWidth = Math.max(...moves.map((move) => move.name.length));
+  const typeWidth = Math.max(...moves.map((move) => move.type.length));
+
+  return moves.map((move) => {
+    const power = move.power === null ? c.dim('—') : String(move.power);
+    const type = c.type(move.type) + ' '.repeat(typeWidth - move.type.length);
+    const prefix = label ? `${c.dim(label(move).padEnd(labelWidth))}  ` : '';
+    return `  ${prefix}${move.name.padEnd(nameWidth)}  ${type}  ${power}`;
+  });
+}
+
+function renderMoves(moves: MoveGroups | null, c: Palette): string[] {
+  if (!moves || (moves.levelUp.length === 0 && !moves.complete)) {
+    return [c.heading('Moves by level'), c.dim('  No move data for this game.')];
+  }
+
+  const lines: string[] = [c.heading('Moves by level')];
+  if (moves.levelUp.length === 0) lines.push(c.dim('  Learns no moves by level.'));
+  else lines.push(...renderMoveTable(moves.levelUp, c, (move) => (move.level === 0 ? 'Evo' : String(move.level))));
+
+  if (!moves.complete) {
+    lines.push(c.dim('  (--all-moves for TM/HM, tutor and egg moves)'));
+    return lines;
+  }
+
+  const sections: [string, MoveEntry[], ((move: MoveEntry) => string) | undefined][] = [
+    ['TM/HM', moves.machine, (move) => move.machine ?? '?'],
+    ['Tutor', moves.tutor, undefined],
+    ['Egg moves', moves.egg, undefined],
+  ];
+  for (const [title, entries, label] of sections) {
+    if (entries.length === 0) continue;
+    lines.push('', c.heading(title), ...renderMoveTable(entries, c, label));
+  }
 
   return lines;
 }

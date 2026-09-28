@@ -1,0 +1,401 @@
+{
+ "https://pokeapi.co/api/v2/move/52/": {
+  "id": 52,
+  "name": "ember",
+  "names": [
+   {
+    "name": "Ember",
+    "language": {
+     "name": "en",
+     "url": "https://pokeapi.co/api/v2/language/9/"
+    }
+   }
+  ],
+  "type": {
+   "name": "fire",
+   "url": "https://pokeapi.co/api/v2/type/10/"
+  },
+  "power": 40,
+  "accuracy": 100,
+  "pp": 25,
+  "damage_class": {
+   "name": "special",
+   "url": "https://pokeapi.co/api/v2/move-damage-class/3/"
+  },
+  "machines": [],
+  "past_values": []
+ },
+ "https://pokeapi.co/api/v2/move/10/": {
+  "id": 10,
+  "name": "scratch",
+  "names": [
+   {
+    "name": "Scratch",
+    "language": {
+     "name": "en",
+     "url": "https://pokeapi.co/api/v2/language/9/"
+    }
+   }
+  ],
+  "type": {
+   "name": "normal",
+   "url": "https://pokeapi.co/api/v2/type/1/"
+  },
+  "power": 40,
+  "accuracy": 100,
+  "pp": 35,
+  "damage_class": {
+   "name": "physical",
+   "url": "https://pokeapi.co/api/v2/move-damage-class/2/"
+  },
+  "machines": [],
+  "past_values": []
+ },
+ "https://pokeapi.co/api/v2/move/44/": {
+  "id": 44,
+  "name": "bite",
+  "names": [
+   {
+    "name": "Bite",
+    "language": {
+     "name": "en",
+     "url": "https://pokeapi.co/api/v2/language/9/"
+    }
+   }
+  ],
+  "type": {
+   "name": "dark",
+   "url": "https://pokeapi.co/api/v2/type/17/"
+  },
+  "power": 60,
+  "accuracy": 100,
+  "pp": 25,
+  "damage_class": {
+   "name": "physical",
+   "url": "https://pokeapi.co/api/v2/move-damage-class/2/"
+  },
+  "machines": [],
+  "past_values": [
+   {
+    "type": {
+     "name": "normal",
+     "url": "https://pokeapi.co/api/v2/type/1/"
+    },
+    "power": null,
+    "accuracy": null,
+    "pp": null,
+    "version_group": {
+     "name": "gold-silver",
+     "url": "https://pokeapi.co/api/v2/version-group/3/"
+    }
+   }
+  ]
+ },
+ "https://pokeapi.co/api/v2/move/126/": {
+  "id": 126,
+  "name": "fire-blast",
+  "names": [
+   {
+    "name": "Fire Blast",
+    "language": {
+     "name": "en",
+     "url": "https://pokeapi.co/api/v2/language/9/"
+    }
+   }
+  ],
+  "type": {
+   "name": "fire",
+   "url": "https://pokeapi.co/api/v2/type/10/"
+  },
+  "power": 110,
+  "accuracy": 85,
+  "pp": 5,
+  "damage_class": {
+   "name": "special",
+   "url": "https://pokeapi.co/api/v2/move-damage-class/3/"
+  },
+  "machines": [
+   {
+    "machine": {
+     "url": "https://pokeapi.co/api/v2/machine/816/"
+    },
+    "version_group": {
+     "name": "red-blue",
+     "url": "https://pokeapi.co/api/v2/version-group/1/"
+    }
+   },
+   {
+    "machine": {
+     "url": "https://pokeapi.co/api/v2/machine/822/"
+    },
+    "version_group": {
+     "name": "firered-leafgreen",
+     "url": "https://pokeapi.co/api/v2/version-group/7/"
+    }
+   }
+  ],
+  "past_values": [
+   {
+    "type": null,
+    "power": null,
+    "accuracy": null,
+    "pp": null,
+    "version_group": {
+     "name": "gold-silver",
+     "url": "https://pokeapi.co/api/v2/version-group/3/"
+    }
+   },
+   {
+    "type": null,
+    "power": 120,
+    "accuracy": null,
+    "pp": null,
+    "version_group": {
+     "name": "x-y",
+     "url": "https://pokeapi.co/api/v2/version-group/15/"
+    }
+   }
+  ]
+ },
+ "https://pokeapi.co/api/v2/version-group/1/": {
+  "id": 1,
+  "name": "red-blue",
+  "order": 3,
+  "generation": {
+   "name": "generation-i",
+   "url": "https://pokeapi.co/api/v2/generation/1/"
+  },
+  "versions": [
+   {
+    "name": "red",
+    "url": "https://pokeapi.co/api/v2/version/1/"
+   },
+   {
+    "name": "blue",
+    "url": "https://pokeapi.co/api/v2/version/2/"
+   }
+  ],
+  "regions": [
+   {
+    "name": "kanto",
+    "url": "https://pokeapi.co/api/v2/region/1/"
+   }
+  ]
+ },
+ "https://pokeapi.co/api/v2/version-group/7/": {
+  "id": 7,
+  "name": "firered-leafgreen",
+  "order": 11,
+  "generation": {
+   "name": "generation-iii",
+   "url": "https://pokeapi.co/api/v2/generation/3/"
+  },
+  "versions": [
+   {
+    "name": "firered",
+    "url": "https://pokeapi.co/api/v2/version/10/"
+   },
+   {
+    "name": "leafgreen",
+    "url": "https://pokeapi.co/api/v2/version/11/"
+   }
+  ],
+  "regions": [
+   {
+    "name": "kanto",
+    "url": "https://pokeapi.co/api/v2/region/1/"
+   }
+  ]
+ },
+ "https://pokeapi.co/api/v2/version-group/3/": {
+  "id": 3,
+  "name": "gold-silver",
+  "order": 5,
+  "generation": {
+   "name": "generation-ii",
+   "url": "https://pokeapi.co/api/v2/generation/2/"
+  },
+  "versions": [
+   {
+    "name": "gold",
+    "url": "https://pokeapi.co/api/v2/version/4/"
+   },
+   {
+    "name": "silver",
+    "url": "https://pokeapi.co/api/v2/version/5/"
+   }
+  ],
+  "regions": [
+   {
+    "name": "kanto",
+    "url": "https://pokeapi.co/api/v2/region/1/"
+   },
+   {
+    "name": "johto",
+    "url": "https://pokeapi.co/api/v2/region/2/"
+   }
+  ]
+ },
+ "https://pokeapi.co/api/v2/version-group/15/": {
+  "id": 15,
+  "name": "x-y",
+  "order": 17,
+  "generation": {
+   "name": "generation-vi",
+   "url": "https://pokeapi.co/api/v2/generation/6/"
+  },
+  "versions": [
+   {
+    "name": "x",
+    "url": "https://pokeapi.co/api/v2/version/23/"
+   },
+   {
+    "name": "y",
+    "url": "https://pokeapi.co/api/v2/version/24/"
+   }
+  ],
+  "regions": [
+   {
+    "name": "kalos",
+    "url": "https://pokeapi.co/api/v2/region/6/"
+   }
+  ]
+ },
+ "https://pokeapi.co/api/v2/machine/816/": {
+  "id": 816,
+  "item": {
+   "name": "tm38",
+   "url": "https://pokeapi.co/api/v2/item/342/"
+  },
+  "version_group": {
+   "name": "red-blue",
+   "url": "https://pokeapi.co/api/v2/version-group/1/"
+  }
+ },
+ "https://pokeapi.co/api/v2/machine/822/": {
+  "id": 822,
+  "item": {
+   "name": "tm38",
+   "url": "https://pokeapi.co/api/v2/item/342/"
+  },
+  "version_group": {
+   "name": "firered-leafgreen",
+   "url": "https://pokeapi.co/api/v2/version-group/7/"
+  }
+ },
+ "charmander": {
+  "id": 4,
+  "name": "charmander",
+  "moves": [
+   {
+    "move": {
+     "name": "scratch",
+     "url": "https://pokeapi.co/api/v2/move/10/"
+    },
+    "version_group_details": [
+     {
+      "level_learned_at": 1,
+      "move_learn_method": {
+       "name": "level-up",
+       "url": "https://pokeapi.co/api/v2/move-learn-method/1/"
+      },
+      "version_group": {
+       "name": "red-blue",
+       "url": "https://pokeapi.co/api/v2/version-group/1/"
+      }
+     },
+     {
+      "level_learned_at": 1,
+      "move_learn_method": {
+       "name": "level-up",
+       "url": "https://pokeapi.co/api/v2/move-learn-method/1/"
+      },
+      "version_group": {
+       "name": "firered-leafgreen",
+       "url": "https://pokeapi.co/api/v2/version-group/7/"
+      }
+     }
+    ]
+   },
+   {
+    "move": {
+     "name": "bite",
+     "url": "https://pokeapi.co/api/v2/move/44/"
+    },
+    "version_group_details": [
+     {
+      "level_learned_at": 0,
+      "move_learn_method": {
+       "name": "egg",
+       "url": "https://pokeapi.co/api/v2/move-learn-method/2/"
+      },
+      "version_group": {
+       "name": "firered-leafgreen",
+       "url": "https://pokeapi.co/api/v2/version-group/7/"
+      }
+     }
+    ]
+   },
+   {
+    "move": {
+     "name": "ember",
+     "url": "https://pokeapi.co/api/v2/move/52/"
+    },
+    "version_group_details": [
+     {
+      "level_learned_at": 9,
+      "move_learn_method": {
+       "name": "level-up",
+       "url": "https://pokeapi.co/api/v2/move-learn-method/1/"
+      },
+      "version_group": {
+       "name": "red-blue",
+       "url": "https://pokeapi.co/api/v2/version-group/1/"
+      }
+     },
+     {
+      "level_learned_at": 7,
+      "move_learn_method": {
+       "name": "level-up",
+       "url": "https://pokeapi.co/api/v2/move-learn-method/1/"
+      },
+      "version_group": {
+       "name": "firered-leafgreen",
+       "url": "https://pokeapi.co/api/v2/version-group/7/"
+      }
+     }
+    ]
+   },
+   {
+    "move": {
+     "name": "fire-blast",
+     "url": "https://pokeapi.co/api/v2/move/126/"
+    },
+    "version_group_details": [
+     {
+      "level_learned_at": 0,
+      "move_learn_method": {
+       "name": "machine",
+       "url": "https://pokeapi.co/api/v2/move-learn-method/4/"
+      },
+      "version_group": {
+       "name": "red-blue",
+       "url": "https://pokeapi.co/api/v2/version-group/1/"
+      }
+     },
+     {
+      "level_learned_at": 0,
+      "move_learn_method": {
+       "name": "machine",
+       "url": "https://pokeapi.co/api/v2/move-learn-method/4/"
+      },
+      "version_group": {
+       "name": "firered-leafgreen",
+       "url": "https://pokeapi.co/api/v2/version-group/7/"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

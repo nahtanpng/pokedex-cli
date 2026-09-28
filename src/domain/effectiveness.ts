@@ -5,6 +5,12 @@ import { idFromUrl } from '../util.js';
 /** Types that only exist inside the games' data files, never in a matchup. */
 const NON_BATTLE_TYPES = new Set(['unknown', 'shadow', 'stellar']);
 
+/** Every battle type ever introduced, so a command can be recognized before any request. */
+export const BATTLE_TYPES = [
+  'normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground',
+  'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy',
+];
+
 export interface Matchup {
   multiplier: number;
   types: string[];
@@ -38,7 +44,7 @@ export function relationsForGeneration(type: TypeResource, generationId: number)
   return pickHistorical(type.past_damage_relations ?? [], generationId)?.damage_relations ?? type.damage_relations;
 }
 
-function existsInGeneration(type: TypeResource, generationId: number): boolean {
+export function existsInGeneration(type: TypeResource, generationId: number): boolean {
   return idFromUrl(type.generation.url) <= generationId;
 }
 
@@ -47,6 +53,27 @@ function defensiveFactor(relations: DamageRelations, attacking: string): number 
   if (relations.half_damage_from.some((entry) => entry.name === attacking)) return 0.5;
   if (relations.double_damage_from.some((entry) => entry.name === attacking)) return 2;
   return 1;
+}
+
+function groupByMultiplier(factors: Iterable<[string, number]>): Matchup[] {
+  const byMultiplier = new Map<number, string[]>();
+
+  for (const [name, multiplier] of factors) {
+    if (multiplier === 1) continue;
+    const bucket = byMultiplier.get(multiplier) ?? [];
+    bucket.push(name);
+    byMultiplier.set(multiplier, bucket);
+  }
+
+  return [...byMultiplier.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .map(([multiplier, types]) => ({ multiplier, types: types.sort() }));
+}
+
+function* typesInGeneration(allTypes: Map<string, TypeResource>, generationId: number) {
+  for (const [name, type] of allTypes) {
+    if (existsInGeneration(type, generationId)) yield [name, type] as const;
+  }
 }
 
 /**
@@ -63,20 +90,23 @@ export function computeMatchups(
     .filter((type): type is TypeResource => type !== undefined)
     .map((type) => relationsForGeneration(type, generationId));
 
-  const byMultiplier = new Map<number, string[]>();
+  return groupByMultiplier(
+    Array.from(typesInGeneration(allTypes, generationId), ([name]) => [
+      name,
+      relations.reduce((total, relation) => total * defensiveFactor(relation, name), 1),
+    ]),
+  );
+}
 
-  for (const [name, type] of allTypes) {
-    if (!existsInGeneration(type, generationId)) continue;
-
-    const multiplier = relations.reduce((total, relation) => total * defensiveFactor(relation, name), 1);
-    if (multiplier === 1) continue;
-
-    const bucket = byMultiplier.get(multiplier) ?? [];
-    bucket.push(name);
-    byMultiplier.set(multiplier, bucket);
-  }
-
-  return [...byMultiplier.entries()]
-    .sort((a, b) => b[0] - a[0])
-    .map(([multiplier, types]) => ({ multiplier, types: types.sort() }));
+/**
+ * How `attacking` hits each type of `generationId`. Read from the defenders' side so it
+ * follows the same historical data as `computeMatchups` (Ghost does nothing to Psychic in gen 1).
+ */
+export function computeOffense(attacking: string, allTypes: Map<string, TypeResource>, generationId: number): Matchup[] {
+  return groupByMultiplier(
+    Array.from(typesInGeneration(allTypes, generationId), ([name, type]) => [
+      name,
+      defensiveFactor(relationsForGeneration(type, generationId), attacking),
+    ]),
+  );
 }

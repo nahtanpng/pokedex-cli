@@ -1,5 +1,5 @@
 import type { ApiReader } from '../api/client.js';
-import type { LocationArea, LocationAreaEncounter, LocalizedName, NamedResource } from '../api/types.js';
+import type { Location, LocationArea, LocationAreaEncounter, LocalizedName, VersionEncounterDetail } from '../api/types.js';
 import { titleCase } from '../util.js';
 
 export interface MethodSummary {
@@ -17,21 +17,66 @@ export interface EncounterEntry {
   methods: MethodSummary[];
 }
 
-interface LocationResource {
-  name: string;
-  names: LocalizedName[];
-  region: NamedResource | null;
-}
-
-function englishName(names: LocalizedName[], fallback: string): string {
+export function placeName(names: LocalizedName[], fallback: string): string {
   return names.find((entry) => entry.language.name === 'en')?.name ?? titleCase(fallback);
 }
 
 /** "kanto-route-2-south-towards-viridian-city" under "kanto-route-2" -> "south towards viridian city" */
-function areaLabel(areaSlug: string, locationSlug: string): string | null {
+export function areaLabel(areaSlug: string, locationSlug: string): string | null {
   const suffix = areaSlug.startsWith(`${locationSlug}-`) ? areaSlug.slice(locationSlug.length + 1) : areaSlug;
   if (suffix === 'area' || suffix === '' || suffix === areaSlug) return null;
   return suffix.replace(/-/g, ' ');
+}
+
+/**
+ * Folds one area's `version_details` into `methods`, widening level ranges and collecting
+ * conditions of methods already seen.
+ */
+export function mergeVersionDetails(methods: MethodSummary[], details: VersionEncounterDetail[]): void {
+  const chanceByMethod = new Map<string, number>();
+
+  for (const detail of details) {
+    const perVersion = new Map<string, number>();
+
+    for (const encounter of detail.encounter_details) {
+      const method = encounter.method.name;
+      perVersion.set(method, (perVersion.get(method) ?? 0) + encounter.chance);
+
+      const summary = methods.find((item) => item.method === method);
+      const conditions = encounter.condition_values.map((value) => value.name);
+
+      if (summary) {
+        summary.minLevel = Math.min(summary.minLevel, encounter.min_level);
+        summary.maxLevel = Math.max(summary.maxLevel, encounter.max_level);
+        for (const condition of conditions) {
+          if (!summary.conditions.includes(condition)) summary.conditions.push(condition);
+        }
+      } else {
+        methods.push({
+          method,
+          minLevel: encounter.min_level,
+          maxLevel: encounter.max_level,
+          chance: 0,
+          conditions: [...conditions],
+        });
+      }
+    }
+
+    // The listed chance is per condition, so the rate for a method is the sum within a
+    // version; across versions we keep the best one.
+    for (const [method, chance] of perVersion) {
+      chanceByMethod.set(method, Math.max(chanceByMethod.get(method) ?? 0, chance));
+    }
+  }
+
+  for (const summary of methods) {
+    const chance = chanceByMethod.get(summary.method);
+    if (chance !== undefined) summary.chance = Math.max(summary.chance, Math.min(chance, 100));
+  }
+}
+
+export function bestChance(methods: MethodSummary[]): number {
+  return Math.max(...methods.map((method) => method.chance), 0);
 }
 
 export async function collectEncounters(
@@ -53,7 +98,7 @@ export async function collectEncounters(
 
   const areas = await client.getAll<LocationArea>(matching.map((entry) => entry.area.url));
   const locationUrls = [...new Set(areas.map((area) => area.location.url))];
-  const locations = await client.getAll<LocationResource>(locationUrls);
+  const locations = await client.getAll<Location>(locationUrls);
   const locationByUrl = new Map(locationUrls.map((url, index) => [url, locations[index]!]));
 
   const byLocation = new Map<string, EncounterEntry>();
@@ -61,7 +106,7 @@ export async function collectEncounters(
   matching.forEach((entry, index) => {
     const area = areas[index]!;
     const location = locationByUrl.get(area.location.url)!;
-    const locationName = englishName(location.names, location.name);
+    const locationName = placeName(location.names, location.name);
 
     const existing = byLocation.get(locationName) ?? {
       location: locationName,
@@ -73,54 +118,15 @@ export async function collectEncounters(
     const label = areaLabel(area.name, location.name);
     if (label && !existing.areas.includes(label)) existing.areas.push(label);
 
-    const chanceByMethod = new Map<string, number>();
-
     for (const detail of entry.details) {
       if (!existing.versions.includes(detail.version.name)) existing.versions.push(detail.version.name);
-
-      const perVersion = new Map<string, number>();
-
-      for (const encounter of detail.encounter_details) {
-        const method = encounter.method.name;
-        perVersion.set(method, (perVersion.get(method) ?? 0) + encounter.chance);
-
-        const summary = existing.methods.find((item) => item.method === method);
-        const conditions = encounter.condition_values.map((value) => value.name);
-
-        if (summary) {
-          summary.minLevel = Math.min(summary.minLevel, encounter.min_level);
-          summary.maxLevel = Math.max(summary.maxLevel, encounter.max_level);
-          for (const condition of conditions) {
-            if (!summary.conditions.includes(condition)) summary.conditions.push(condition);
-          }
-        } else {
-          existing.methods.push({
-            method,
-            minLevel: encounter.min_level,
-            maxLevel: encounter.max_level,
-            chance: 0,
-            conditions: [...conditions],
-          });
-        }
-      }
-
-      // The listed chance is per condition, so the rate for a method is the sum within a
-      // version; across versions we keep the best one.
-      for (const [method, chance] of perVersion) {
-        chanceByMethod.set(method, Math.max(chanceByMethod.get(method) ?? 0, chance));
-      }
     }
-
-    for (const summary of existing.methods) {
-      const chance = chanceByMethod.get(summary.method);
-      if (chance !== undefined) summary.chance = Math.max(summary.chance, Math.min(chance, 100));
-    }
+    mergeVersionDetails(existing.methods, entry.details);
 
     byLocation.set(locationName, existing);
   });
 
-  return [...byLocation.values()].sort((a, b) => {
-    const best = (entry: EncounterEntry) => Math.max(...entry.methods.map((method) => method.chance), 0);
-    return best(b) - best(a) || a.location.localeCompare(b.location);
-  });
+  return [...byLocation.values()].sort(
+    (a, b) => bestChance(b.methods) - bestChance(a.methods) || a.location.localeCompare(b.location),
+  );
 }

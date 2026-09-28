@@ -37,3 +37,21 @@ export function spriteUrl(sprites: Sprites, game: GameContext, shiny: boolean): 
   // the default sprite rather than to a sibling game's artwork.
   return pickField(sprites, shiny);
 }
+
+// PokeAPI only has party icons for these generations.
+const FIRST_ICON_GENERATION = 3;
+const LAST_ICON_GENERATION = 8;
+
+/**
+ * The tiny party-menu icon, from the generation closest to the game's. Gen 1/2 menus used
+ * a few generic silhouettes, so Gen 3 is the earliest icon that shows the actual Pokémon.
+ */
+export function iconUrl(sprites: Sprites, game: GameContext): string | null {
+  const wanted = Math.min(LAST_ICON_GENERATION, Math.max(FIRST_ICON_GENERATION, game.generationId));
+
+  for (let generation = wanted; generation >= FIRST_ICON_GENERATION; generation--) {
+    const icon = sprites.versions?.[`generation-${ROMAN[generation]}`]?.icons?.front_default;
+    if (typeof icon === 'string') return icon;
+  }
+  return null;
+}

@@ -89,12 +89,84 @@ pokedex gengar --game crystal --shiny
 `ruby`, `emerald`, `firered`, `diamond`, `platinum`, `heartgold`, `black`, `x`, `sun`,
 `sword`, `scarlet` and so on. Without `--game`, the latest generation is used.
 
+### Moves
+
+Add `--moves` to see what it learns by level in that game, with each move's type and power as
+they were back then (Bite is Normal in Red, Fire Blast has 120 power before Gen 6):
+
+```console
+$ pokedex charmander --game firered --moves
+...
+Moves by level
+  1   Growl         normal  —
+  1   Scratch       normal  40
+  7   Ember         fire    40
+  13  Metal Claw    steel   50
+  ...
+```
+
+`--all-moves` also lists TM/HM (with the machine number for that game), tutor and egg moves.
+The first time, it makes one extra request per move.
+
+### Type chart
+
+`pokedex type <type> [type2]` shows what a type hits hard and what hits it, using that game's
+chart:
+
+```console
+$ pokedex type ghost --game red
+
+ghost
+Pokémon Red · Generation I
+
+Ghost attacking
+  x2  ghost
+  x0  normal psychic
+
+Defending as ghost
+  x2    ghost
+  x0.5  bug poison
+  x0    fighting normal
+```
+
+Pass two types (`pokedex type ghost poison`) to see how that combination takes damage.
+
+### What's around here
+
+`pokedex where <location>` lists the wild Pokémon of a route, cave or city in that game. No need
+for the region prefix: `route 3` finds `kanto-route-3` when you pass `--game red`.
+
+```console
+$ pokedex where route 3 --game red
+
+Route 3
+Pokémon Red · Generation I
+
+Wild Pokémon
+  Pidgey      — walk Lv 6-8 45%
+  Spearow     — walk Lv 5-8 45%
+  Jigglypuff  — walk Lv 3-7 10%
+
+Pokemon Center
+  Magikarp  — gift Lv 5 100%
+```
+
+Without `--game`, every game is listed, with the versions beside each Pokémon.
+
+In a color terminal, each Pokémon also gets its party-menu icon beside its name, shrunk to at
+most 12x12 pixels. PokeAPI only has icons from Gen 3 to Gen 8, so Gen 1/2 games use the Gen 3 icon
+(their menus only had generic silhouettes) and Gen 9 uses the Gen 8 one. `--no-sprite` goes back to the compact
+list above. The first lookup of a location downloads each Pokémon once, then it comes from the
+cache.
+
 ### Options
 
 ```
   -g, --game <version>   game to look up
       --shiny            show the shiny sprite
       --all-locations    list every location (default: the first 10)
+      --moves            list the moves learned by level
+      --all-moves        also list TM/HM, tutor and egg moves
       --no-sprite        skip the sprite
       --sprite           force the sprite even when the output is piped
       --json             print the data as JSON
@@ -139,21 +211,25 @@ npm test
 ```
 
 Tests use real API fixtures in `test/fixtures/` and cover the pure logic: Gengar's multipliers
-in Gen 1 vs Gen 9, Clefairy's historical typing, evolution condition phrasing, filtering
-Eevee's chain by game and sprite selection.
+in Gen 1 vs Gen 9, Ghost not touching Psychic in Gen 1, Clefairy's historical typing, evolution
+condition phrasing, filtering Eevee's chain by game, move type and power by generation, Route 3's
+encounters and sprite selection.
 
 | File | Responsibility |
 | --- | --- |
 | `src/cli.ts` | arguments, orchestration, exit codes |
 | `src/api/client.ts` | `fetch` with disk cache, retry and concurrent requests |
 | `src/domain/game.ts` | version → version group → generation |
-| `src/domain/effectiveness.ts` | historical types and damage chart, defensive multipliers |
+| `src/domain/effectiveness.ts` | historical types and damage chart, defensive and offensive multipliers |
 | `src/domain/evolution.ts` | evolution tree filtered by game and condition phrasing |
 | `src/domain/encounters.ts` | version encounters grouped by location |
+| `src/domain/locations.ts` | location lookup and the wild Pokémon of each area |
+| `src/domain/moves.ts` | moves learned in a version group, with historical type and power |
 | `src/domain/sprite.ts` | sprite selection by the game's version group |
 | `src/render/png.ts` | minimal dependency-free PNG decoder (`node:zlib`) |
 | `src/render/sprite.ts` | crop, resize and conversion to ANSI half-blocks |
 | `src/render/output.ts` | colored terminal output |
+| `src/render/type.ts` / `location.ts` | output of `pokedex type` and `pokedex where` |
 
 The sprite is drawn with `▀`/`▄` in truecolor, falling back to 256 colors when the terminal
 doesn't advertise `COLORTERM`.

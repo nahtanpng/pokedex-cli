@@ -53,13 +53,13 @@ export function crop(bitmap: Bitmap): Bitmap {
   return { width, height, pixels };
 }
 
-export function resize(bitmap: Bitmap, width: number, height: number): Bitmap {
+export function resize(bitmap: Bitmap, width: number, height: number, nearestOnly = false): Bitmap {
   const pixels = new Uint8Array(width * height * 4);
   const scaleX = bitmap.width / width;
   const scaleY = bitmap.height / height;
   // Nearest neighbour keeps pixel art crisp, but big renders (the 475px BDSP images)
   // need averaging or the result is just noise.
-  const average = scaleX > 2 || scaleY > 2;
+  const average = !nearestOnly && (scaleX > 2 || scaleY > 2);
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -164,4 +164,22 @@ export function renderSprite(png: Buffer, maxRows: number): string[] {
   }
 
   return toHalfBlocks(bitmap);
+}
+
+/**
+ * A sprite shrunk to fit a `size`x`size` pixel box, keeping its aspect ratio. Every line is
+ * padded to `size` columns so text placed beside a list of icons stays aligned. Party icons
+ * are small pixel art, where averaging blends the outline into the body, so they always
+ * drop pixels instead.
+ */
+export function renderIcon(png: Buffer, size = 12): string[] {
+  let bitmap = crop(decodePng(png));
+
+  const scale = Math.min(1, size / bitmap.width, size / bitmap.height);
+  if (scale < 1) {
+    bitmap = resize(bitmap, Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)), true);
+  }
+
+  const padding = ' '.repeat(size - bitmap.width);
+  return toHalfBlocks(bitmap).map((line) => line + padding);
 }
