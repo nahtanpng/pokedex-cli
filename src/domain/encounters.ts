@@ -28,6 +28,34 @@ export function areaLabel(areaSlug: string, locationSlug: string): string | null
   return suffix.replace(/-/g, ' ');
 }
 
+/** "b1f" -> "B1F", "pokemon center" -> "Pokemon Center". */
+export function areaTitle(label: string): string {
+  return label
+    .split(' ')
+    .map((word) => (/^b?\d+f$/.test(word) ? word.toUpperCase() : titleCase(word)))
+    .join(' ');
+}
+
+/** Letters and digits only, so "Bill's house" and "bills house" compare equal. */
+function plain(text: string): string {
+  return text.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/**
+ * An area's display name, or null for the location's only/default area. The API's English area names are
+ * unreliable ("Road 3"), so one is used only when it spells the same words as the slug, which keeps
+ * the apostrophe in "Bill's House"; otherwise the slug is titled.
+ */
+export function areaName(area: Pick<LocationArea, 'name' | 'names'>, locationSlug: string): string | null {
+  const label = areaLabel(area.name, locationSlug);
+  if (!label) return null;
+  const english = area.names?.find((entry) => entry.language.name === 'en')?.name ?? '';
+  const parts = /^(.*?)\s*\((.+)\)\s*$/.exec(english);
+  const candidates = parts ? [parts[2]!, parts[1]!] : [english];
+  // Its punctuation and accents only: its capitals are uneven ("north gate"), so the title case stays ours.
+  return areaTitle(candidates.find((text) => text !== '' && plain(text) === plain(label)) ?? label);
+}
+
 /**
  * Folds one area's `version_details` into `methods`, widening level ranges and collecting
  * conditions of methods already seen.
@@ -115,7 +143,7 @@ export async function collectEncounters(
       methods: [],
     };
 
-    const label = areaLabel(area.name, location.name);
+    const label = areaName(area, location.name);
     if (label && !existing.areas.includes(label)) existing.areas.push(label);
 
     for (const detail of entry.details) {

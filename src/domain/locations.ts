@@ -1,7 +1,7 @@
 import { NotFoundError, type ApiReader } from '../api/client.js';
 import type { Location, LocationArea, ResourceList } from '../api/types.js';
-import { pokemonName, suggest, titleCase } from '../util.js';
-import { areaLabel, bestChance, mergeVersionDetails, type MethodSummary } from './encounters.js';
+import { pokemonName, suggest } from '../util.js';
+import { areaName, bestChance, mergeVersionDetails, type MethodSummary } from './encounters.js';
 import type { GameContext } from './game.js';
 
 export interface LocationPokemon {
@@ -22,17 +22,6 @@ export class UnknownLocationError extends Error {
     super(`Unknown location: ${input}`);
     this.name = 'UnknownLocationError';
   }
-}
-
-/**
- * Built from the slug because the API's English area names are unreliable ("Road 3").
- * "b1f" -> "B1F", "pokemon center" -> "Pokemon Center".
- */
-function areaTitle(label: string): string {
-  return label
-    .split(' ')
-    .map((word) => (/^b?\d+f$/.test(word) ? word.toUpperCase() : titleCase(word)))
-    .join(' ');
 }
 
 function regionNames(game: GameContext): string[] {
@@ -92,8 +81,7 @@ export async function collectLocation(
         .filter((entry) => entry.methods.length > 0)
         .sort((a, b) => bestChance(b.methods) - bestChance(a.methods) || a.name.localeCompare(b.name));
 
-      const label = areaLabel(area.name, location.name);
-      return { name: label ? areaTitle(label) : null, pokemon };
+      return { name: areaName(area, location.name), pokemon };
     })
     .filter((area) => area.pokemon.length > 0);
 }
